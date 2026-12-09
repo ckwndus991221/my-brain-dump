@@ -1,0 +1,137 @@
+name: Handwriting to post
+
+# handwriting/inbox/ 에 손글씨 사진이 올라오면
+# Claude Code가 /handwriting 스킬로 글 초안을 만들고 PR을 연다.
+#   - inbox/ 바로 아래에 올린 사진은 오늘(KST) 날짜 폴더로 묶는다.
+#   - inbox/<폴더>/ 에 올린 사진은 폴더 하나를 글 하나로 처리한다.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "handwriting/inbox/**"
+      - "!handwriting/inbox/.gitkeep"
+  workflow_dispatch:
+
+concurrency:
+  group: handwriting
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      items: ${{ steps.list.outputs.items }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: List inbox folders to process
+        id: list
+        run: |
+          shopt -s nullglob
+          items='[]'
+          add() { items=$(jq -c --arg src "$1" --arg name "$2" '. + [{src: $src, name: $name}]' <<<"$items"); }
+          # 이미 PR 브랜치가 있는 폴더는 건너뛴다 (처리 중이거나 merge 대기 중)
+          has_branch() { git ls-remote --exit-code --heads origin "handwriting/$1" >/dev/null 2>&1; }
+
+          # inbox 바로 아래 사진 -> 오늘 날짜 폴더
+          if [ -n "$(find handwriting/inbox -maxdepth 1 -type f ! -name .gitkeep -print -quit)" ]; then
+            base=$(TZ=Asia/Seoul date +%F); name=$base; n=2
+            while [ -e "handwriting/inbox/$name" ] || has_branch "$name"; do name="$base-$n"; n=$((n+1)); done
+            add "." "$name"
+          fi
+
+          for dir in handwriting/inbox/*/; do
+            name=$(basename "$dir")
+            if has_branch "$name"; then echo "skip $name (branch exists)"; continue; fi
+            add "$name" "$name"
+          done
+
+          echo "items=$items" | tee -a "$GITHUB_OUTPUT"
+
+  convert:
+    needs: plan
+    if: needs.plan.outputs.items != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+      actions: read
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        item: ${{ fromJSON(needs.plan.outputs.items) }}
+    env:
+      NAME: ${{ matrix.item.name }}
+      TZ: Asia/Seoul
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Group loose photos into a date folder
+        if: matrix.item.src == '.'
+        run: |
+          mkdir -p "handwriting/inbox/$NAME"
+          find handwriting/inbox -maxdepth 1 -type f ! -name .gitkeep -exec mv -t "handwriting/inbox/$NAME" {} +
+
+      - name: Resize photos
+        run: pnpm handwriting:prepare "$NAME"
+
+      - name: Transcribe and write draft
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: "/handwriting ${{ matrix.item.name }} --ci"
+          claude_args: |
+            --max-turns 40
+
+      - name: Validate content schema
+        run: pnpm astro check
+
+      - name: Open pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          post=$(git status --porcelain -- src/content/posts | awk '{print $2}' | head -1)
+          if [ -z "$post" ]; then echo "글 파일이 만들어지지 않았습니다"; exit 1; fi
+          slug=$(basename "$post" .md)
+          title=$(sed -n 's/^title: *"\(.*\)"$/\1/p' "$post" | head -1)
+          branch="handwriting/$NAME"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add -A handwriting src/content/posts
+          git commit -m "📝 손글씨 노트로 '${title:-$slug}' 초안 추가"
+          git push -u origin "$branch"
+
+          report=/tmp/handwriting-report.md
+          {
+            echo "손글씨 사진(\`$NAME\`)으로 만든 초안이에요. 글은 \`draft: true\` 상태예요."
+            echo
+            if [ -f "$report" ]; then cat "$report"; else echo "(보고서가 만들어지지 않았어요. Actions 로그를 확인해 주세요.)"; fi
+            echo
+            echo "### 공개하려면"
+            echo "- [ ] \`$post\` 검수 (\`[?]\` 검색)"
+            echo "- [ ] \`draft: false\` 로 변경"
+            echo "- [ ] merge"
+          } > /tmp/pr-body.md
+
+          gh pr create --base main --head "$branch" \
+            --title "📝 ${title:-$slug}" --body-file /tmp/pr-body.md
