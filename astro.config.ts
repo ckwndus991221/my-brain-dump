@@ -69,6 +69,14 @@ export default defineConfig({
   },
   fonts: [
     {
+      name: "Pretendard",
+      cssVariable: "--font-pretendard",
+      provider: fontProviders.fontsource(),
+      fallbacks: ["sans-serif"],
+      weights: [400, 500, 600, 700],
+      styles: ["normal"],
+    },
+    {
       name: "Google Sans Code",
       cssVariable: "--font-google-sans-code",
       provider: fontProviders.google(),
