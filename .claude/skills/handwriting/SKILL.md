@@ -3,6 +3,7 @@ name: handwriting
 description: 손글씨 노트 사진을 전사해서 블로그 글(md) 초안으로 만든다. handwriting/inbox/<폴더>/ 에 사진을 넣고(폴더명은 보통 날짜, 파일명은 아무거나) /handwriting <폴더> 로 실행.
 argument-hint: <inbox 폴더명, 예: 2026-12-09>
 disable-model-invocation: true
+allowed-tools: Read, Write, Edit, Glob, Grep, Bash(ls:*), Bash(mv:*), Bash(pnpm handwriting:prepare:*), Bash(pnpm astro check:*)
 ---
 
 # 손글씨 → 블로그 글
@@ -11,7 +12,15 @@ disable-model-invocation: true
 
 아래에서 `<폴더>` 는 인자로 받은 폴더명, `<slug>` 는 4단계에서 정하는 글 이름이다.
 
+## CI 모드 (`--ci`)
+인자에 `--ci` 가 있으면 GitHub Actions(`.github/workflows/handwriting.yml`)에서 실행 중이다.
+- 작성자에게 아무것도 묻지 않는다. 묻게 되는 상황이면 가장 무난한 쪽을 골라 진행하고, 무엇을 골랐는지 보고서에 적는다.
+- 1단계 이미지 정리와 6단계 `astro check` 는 워크플로가 직접 하므로 건너뛴다.
+- git 커밋·push·PR은 워크플로가 하므로 하지 않는다.
+- 6단계 보고를 마크다운으로 `/tmp/handwriting-report.md` 에 쓴다. PR 본문에 그대로 들어간다.
+
 ## 1. 이미지 정리
+`handwriting/processed/<폴더>/` 가 이미 있으면 정리된 것이므로 건너뛴다.
 ```
 pnpm handwriting:prepare <폴더>
 ```
