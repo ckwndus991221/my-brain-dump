@@ -4,7 +4,7 @@ author: 차주연
 pubDatetime: 2026-12-09T21:00:00+09:00
 slug: my-brain-dump-intro
 featured: false
-draft: true
+draft: false
 tags:
   - Project
   - Note
