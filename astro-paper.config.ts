@@ -23,7 +23,7 @@ export default defineAstroPaperConfig({
     showBackButton: true,
     editPost: {
       enabled: true,
-      url: "https://github.com/satnaing/astro-paper/edit/main/",
+      url: "https://github.com/ckwndus991221/my-brain-dump/edit/main/",
     },
     search: "pagefind",
     toc: true,
