@@ -1,0 +1,119 @@
+# /admin 글 편집 화면 (Sveltia CMS) 설정
+# 저장하면 main에 바로 커밋되고, 배포 워크플로가 사이트에 반영한다.
+# 메뉴는 src/utils/getPostFolder.ts 의 FOLDERS 와 같은 순서로 둔다.
+
+backend:
+  name: github
+  repo: ckwndus991221/my-brain-dump
+  branch: main
+  commit_messages:
+    create: "📝 '{{slug}}' 글 추가"
+    update: "📝 '{{slug}}' 글 수정"
+    delete: "🔥 '{{slug}}' 글 삭제"
+    uploadMedia: "🍱 '{{path}}' 이미지 추가"
+    deleteMedia: "🔥 '{{path}}' 이미지 삭제"
+
+site_url: https://ckwndus991221.github.io/my-brain-dump
+display_url: https://ckwndus991221.github.io/my-brain-dump
+
+# 이미지는 각 폴더의 images/ 에 저장한다 (아래 컬렉션 설정). 이 값은 그 밖의 경우용이다.
+media_folder: public/images
+public_folder: /my-brain-dump/images
+
+output:
+  omit_empty_optional_fields: true
+
+collections:
+  - name: projects
+    label: 프로젝트
+    folder: src/content/posts/projects
+    media_folder: images
+    public_folder: ./images
+    create: true
+    delete: true
+    extension: md
+    format: frontmatter
+    identifier_field: title
+    slug: "{{fields.slug}}"
+    summary: "{{title}}"
+    sortable_fields: [pubDatetime, title]
+    fields: &post_fields
+      - { name: title, label: 제목, widget: string }
+      - { name: author, label: 작성자, widget: string, default: 차주연 }
+      - name: pubDatetime
+        label: 작성일
+        widget: datetime
+        format: "YYYY-MM-DDTHH:mm:ssZ"
+      - name: modDatetime
+        label: 수정일
+        widget: datetime
+        format: "YYYY-MM-DDTHH:mm:ssZ"
+        required: false
+      - name: slug
+        label: 주소 이름
+        hint: 글 주소와 파일 이름에 쓰인다. 영문 소문자, 숫자, 하이픈(-)만 쓴다. 공개한 뒤에 바꾸면 주소가 바뀐다.
+        widget: string
+        pattern:
+          [
+            "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "영문 소문자, 숫자, 하이픈(-)만 쓸 수 있습니다",
+          ]
+      - { name: description, label: 설명, widget: text }
+      - { name: tags, label: 태그, widget: list, required: false }
+      - {
+          name: featured,
+          label: 홈 추천 글,
+          widget: boolean,
+          default: false,
+          required: false,
+        }
+      - {
+          name: draft,
+          label: 비공개(임시저장),
+          widget: boolean,
+          default: false,
+          required: false,
+        }
+      - { name: body, label: 본문, widget: markdown }
+  - name: troubleshooting
+    label: 트러블슈팅
+    folder: src/content/posts/troubleshooting
+    media_folder: images
+    public_folder: ./images
+    create: true
+    delete: true
+    extension: md
+    format: frontmatter
+    identifier_field: title
+    slug: "{{fields.slug}}"
+    summary: "{{title}}"
+    sortable_fields: [pubDatetime, title]
+    fields: *post_fields
+  - name: design
+    label: 설계
+    folder: src/content/posts/design
+    media_folder: images
+    public_folder: ./images
+    create: true
+    delete: true
+    extension: md
+    format: frontmatter
+    identifier_field: title
+    slug: "{{fields.slug}}"
+    summary: "{{title}}"
+    sortable_fields: [pubDatetime, title]
+    fields: *post_fields
+  - name: concepts
+    label: 개념 정리
+    folder: src/content/posts/concepts
+    media_folder: images
+    public_folder: ./images
+    create: true
+    delete: true
+    extension: md
+    format: frontmatter
+    identifier_field: title
+    slug: "{{fields.slug}}"
+    summary: "{{title}}"
+    sortable_fields: [pubDatetime, title]
+    fields: *post_fields
