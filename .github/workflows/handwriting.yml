@@ -112,8 +112,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          post=$(git status --porcelain -- src/content/posts | awk '{print $2}' | head -1)
-          if [ -z "$post" ]; then echo "글 파일이 만들어지지 않았습니다"; exit 1; fi
+          # 새 하위 폴더(troubleshooting/) 안의 파일까지 보이도록 -uall
+          posts=$(git status --porcelain -uall -- src/content/posts | awk '{print $2}')
+          if [ -z "$posts" ]; then echo "글 파일이 만들어지지 않았습니다"; exit 1; fi
+          # PR 제목에는 본 글을 쓰고, 트러블슈팅 글만 있으면 그중 첫 글을 쓴다
+          post=$(grep -v '^src/content/posts/troubleshooting/' <<<"$posts" | head -1)
+          post=${post:-$(head -1 <<<"$posts")}
           slug=$(basename "$post" .md)
           title=$(sed -n 's/^title: *"\(.*\)"$/\1/p' "$post" | head -1)
           branch="handwriting/$NAME"
@@ -132,7 +136,7 @@ jobs:
             if [ -f "$report" ]; then cat "$report"; else echo "(보고서가 만들어지지 않았어요. Actions 로그를 확인해 주세요.)"; fi
             echo
             echo "### 공개하려면"
-            echo "- [ ] \`$post\` 검수 (\`[?]\` 검색)"
+            while read -r p; do echo "- [ ] \`$p\` 검수 (\`[?]\` 검색)"; done <<<"$posts"
             echo "- [ ] \`draft: false\` 로 변경"
             echo "- [ ] merge"
           } > /tmp/pr-body.md
