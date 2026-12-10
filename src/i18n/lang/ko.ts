@@ -46,7 +46,7 @@ export default {
     tagsDesc: "글에 사용된 모든 태그",
 
     postsTitle: "글",
-    postsDesc: "지금까지 작성한 모든 글",
+    postsDesc: "폴더별로 정리한 모든 글",
 
     archivesTitle: "아카이브",
     archivesDesc: "날짜별로 정리한 모든 글",
