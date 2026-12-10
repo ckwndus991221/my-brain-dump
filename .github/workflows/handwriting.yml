@@ -112,7 +112,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # 새 하위 폴더(troubleshooting/) 안의 파일까지 보이도록 -uall
+          # 새 하위 폴더(주제 폴더, troubleshooting/) 안의 파일까지 보이도록 -uall
           posts=$(git status --porcelain -uall -- src/content/posts | awk '{print $2}')
           if [ -z "$posts" ]; then echo "글 파일이 만들어지지 않았습니다"; exit 1; fi
           # PR 제목에는 본 글을 쓰고, 트러블슈팅 글만 있으면 그중 첫 글을 쓴다
@@ -126,19 +126,19 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$branch"
           git add -A handwriting src/content/posts
-          git commit -m "📝 손글씨 노트로 '${title:-$slug}' 초안 추가"
+          git commit -m "📝 손글씨 노트로 '${title:-$slug}' 작성"
           git push -u origin "$branch"
 
           report=/tmp/handwriting-report.md
           {
-            echo "손글씨 사진(\`$NAME\`)으로 만든 초안이에요. 글은 \`draft: true\` 상태예요."
+            echo "손글씨 사진(\`$NAME\`)으로 만들거나 이어 쓴 글이에요. merge하면 바로 공개돼요."
             echo
             if [ -f "$report" ]; then cat "$report"; else echo "(보고서가 만들어지지 않았어요. Actions 로그를 확인해 주세요.)"; fi
             echo
             echo "### 공개하려면"
             while read -r p; do echo "- [ ] \`$p\` 검수 (\`[?]\` 검색)"; done <<<"$posts"
-            echo "- [ ] \`draft: false\` 로 변경"
-            echo "- [ ] merge"
+            echo "- [ ] 포트폴리오 보강 질문에 답하고 \`<!-- 보강:\` 표시 지우기"
+            echo "- [ ] merge (바로 공개)"
           } > /tmp/pr-body.md
 
           gh pr create --base main --head "$branch" \
