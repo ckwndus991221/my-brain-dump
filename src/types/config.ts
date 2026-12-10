@@ -51,7 +51,7 @@ interface FeaturesConfig {
   editPost?:
     | {
         enabled: true;
-        /** Base URL for the edit link, e.g. GitHub edit URL */
+        /** Base URL of the /admin editor's collections, e.g. ".../admin/#/collections/" */
         url: string;
       }
     | { enabled: false };

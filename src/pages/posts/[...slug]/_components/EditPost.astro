@@ -3,6 +3,7 @@ import type { CollectionEntry } from "astro:content";
 import IconEdit from "@/assets/icons/IconEdit.svg";
 import { useTranslations } from "@/i18n";
 import config from "@/config";
+import { getPostFolder, ROOT_FOLDER } from "@/utils/getPostFolder";
 
 type Props = {
   hideEditPost?: CollectionEntry<"posts">["data"]["hideEditPost"];
@@ -13,7 +14,17 @@ type Props = {
 const { hideEditPost, post, class: className = "" } = Astro.props;
 
 const editPost = config.features.editPost;
-const href = editPost.enabled ? `${editPost.url}${post.filePath}` : "";
+// Opens the post in the /admin editor, where each folder is a menu
+// (public/admin/config.yml). Posts outside a folder have no menu there.
+const folder = getPostFolder(post);
+const fileName = post.filePath
+  ?.split("/")
+  .pop()
+  ?.replace(/\.mdx?$/, "");
+const href =
+  editPost.enabled && folder !== ROOT_FOLDER && fileName
+    ? `${editPost.url}${folder}/entries/${fileName}`
+    : "";
 const showEditPost = editPost.enabled && !hideEditPost && href.trim() !== "";
 
 const t = useTranslations(Astro.currentLocale);

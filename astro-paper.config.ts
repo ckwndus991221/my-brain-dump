@@ -23,7 +23,8 @@ export default defineAstroPaperConfig({
     showBackButton: true,
     editPost: {
       enabled: true,
-      url: "https://github.com/ckwndus991221/my-brain-dump/edit/main/",
+      // /admin 편집 화면(Sveltia CMS). 글 폴더 이름이 메뉴 이름이다.
+      url: "https://ckwndus991221.github.io/my-brain-dump/admin/#/collections/",
     },
     search: "pagefind",
     toc: true,
