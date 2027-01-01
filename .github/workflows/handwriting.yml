@@ -25,7 +25,7 @@ jobs:
     outputs:
       items: ${{ steps.list.outputs.items }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: List inbox folders to process
         id: list
@@ -71,13 +71,13 @@ jobs:
       NAME: ${{ matrix.item.name }}
       TZ: Asia/Seoul
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           version: 9
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
